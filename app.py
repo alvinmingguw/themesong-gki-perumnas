@@ -9226,18 +9226,6 @@ def main():
         st.query_params.clear()
         st.rerun()
 
-    # TEMPORARY: Test mode bypass
-    if st.query_params.get("test") == "true":
-        st.warning("🧪 TEST MODE - Authentication bypassed")
-        current_user = {
-            'id': '1',
-            'email': 'alvin.mingguw@gmail.com',
-            'full_name': 'Alvin Giovanni Mingguw',
-            'role': 'admin',
-            'judge_id': 1,
-            'provider': 'test'
-        }
-
     if not current_user:
         # Show landing page with contest status
         render_landing_page()
