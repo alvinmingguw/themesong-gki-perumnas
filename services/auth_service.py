@@ -376,12 +376,12 @@ class AuthService:
             if response.url:
                 # Store the OAuth URL in session state for UI to use
                 st.session_state['google_oauth_url'] = response.url
-                logger.info(f"✅ Google OAuth URL generated: {response.url[:50]}...")
+
                 return True
             return False
         except Exception as e:
             logger.error(f"Google login error: {e}")
-            st.error(f"Google login failed: {e}")
+            st.error("Login Google belum berhasil. Silakan coba lagi.")
             return False
 
     def handle_oauth_callback(self, code: str) -> bool:
@@ -521,7 +521,7 @@ class AuthService:
             return False
         except Exception as e:
             logger.error(f"Magic link error: {e}")
-            st.error(f"Failed to send magic link: {e}")
+            st.error("Tautan masuk belum dapat dikirim. Silakan coba lagi.")
             return False
     
     def login_with_email(self, email: str, password: str) -> bool:
@@ -545,7 +545,7 @@ class AuthService:
             return False
         except Exception as e:
             logger.error(f"Email login error: {e}")
-            st.error(f"Login failed: {e}")
+            st.error("Login belum berhasil. Periksa email dan kata sandi.")
             return False
     
     def signup_with_email(self, email: str, password: str, full_name: str) -> bool:

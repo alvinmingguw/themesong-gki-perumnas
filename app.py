@@ -38,7 +38,6 @@ except ImportError:
     st.warning("⚠️ ReportLab not installed. PDF generation will be disabled.")
 
 # Import components
-from components.login_simple_clean import render_login_page
 from components.admin_panel import render_admin_panel
 
 # Configure logging
@@ -8418,22 +8417,8 @@ def render_landing_sidebar():
                 st.session_state.show_dashboard = True
                 st.rerun()
         else:
-            # User not logged in - show Login button
-            if st.button("🔐 Login dengan Google", type="secondary", width='stretch', key="nav_login"):
-                with st.spinner("🔄 Preparing Google login..."):
-                    try:
-                        # Generate Google OAuth URL
-                        success = auth_service.login_with_google()
-                        if success and 'google_oauth_url' in st.session_state:
-                            # Redirect to auth page with OAuth URL ready
-                            st.success("✅ Redirecting to login page...")
-                            st.switch_page("pages/auth.py")
-                        else:
-                            st.error("❌ Failed to prepare Google login. Please try again.")
-                    except Exception as e:
-                        st.error(f"❌ Login error: {str(e)}")
-                        # Fallback: go to auth page anyway
-                        st.switch_page("pages/auth.py")
+            if st.button("Masuk sebagai juri", type="secondary", width="stretch", key="nav_login"):
+                st.switch_page("pages/auth.py")
 
         return st.session_state.get('song_view_mode', '📋 Semua Lagu')
 
@@ -8522,11 +8507,13 @@ def render_landing_page():
     # Main container
     st.markdown('<div class="landing-container">', unsafe_allow_html=True)
 
-    # Title
-    # st.markdown("""
-    # <h1 style="color: #2c3e50; margin-bottom: 0.5rem;">🎵 Lomba Cipta Lagu Bulan Keluarga 2025</h1>
-    # <h3 style="color: #7f8c8d; margin-bottom: 2rem;">WAKTU BERSAMA HARTA BERHARGA</h3>
-    # """, unsafe_allow_html=True)
+    st.markdown("""
+    <section style="background:#26263f;color:#fffaf3;border-radius:22px;padding:clamp(20px,5vw,56px);margin:0 0 18px">
+      <p style="letter-spacing:.12em;font-size:12px;font-weight:700;color:#ffe3bc">GKI PERUMNAS · BULAN KELUARGA 2025</p>
+      <h1 style="font:400 clamp(36px,7vw,72px)/1.02 Georgia,serif;letter-spacing:-.05em;color:#fffaf3;padding:0;margin:10px 0">Waktu bersama,<br>harta berharga.</h1>
+      <p style="font-size:16px;color:#f4e9db;margin:12px 0 0">Dengarkan karya lomba cipta lagu dan temukan pengumuman serta sertifikat.</p>
+    </section>
+    """, unsafe_allow_html=True)
 
     # Display poster - configurable
     try:

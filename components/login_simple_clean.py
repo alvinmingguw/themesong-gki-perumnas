@@ -1,145 +1,91 @@
-"""
-Simple Login UI - Clean Version
-"""
+"""Judge sign-in presentation; authentication stays in the existing service."""
+from html import escape
+from urllib.parse import urlsplit
+import re
 
 import streamlit as st
 from services.auth_service import auth_service
-import re
+
+
+_LOGIN_HEADER = """
+<style>
+.theme-judge-hero{border-radius:20px;background:#26263f;color:#fffaf3;
+padding:clamp(19px,5vw,54px);margin-bottom:18px;border:1px solid #544866;position:relative}
+.theme-judge-hero p{margin:0!important;color:#eee4d4!important;text-align:left}
+.theme-judge-hero h1{color:#fffaf3!important;font-family:Georgia,serif;font-weight:400;
+font-size:clamp(38px,7vw,69px);line-height:.98;letter-spacing:-.048em;padding:.19em 0!important}
+.theme-judge-hero .theme-judge-kicker{font-size:11px;font-weight:700;letter-spacing:.12em}
+.theme-google-action{display:inline-flex;align-items:center;min-height:44px;padding:8px 15px;
+color:#26263f!important;background:#facf9b;border-radius:9px;
+font-weight:700;text-decoration:none!important;border:1px solid #facf9b}
+.theme-google-action:hover{background:#ffe3bc;color:#26263f!important}
+.theme-google-action:focus-visible{outline:2px solid currentColor;outline-offset:3px}
+</style>
+<header class="theme-judge-hero">
+<p class="theme-judge-kicker">GKI PERUMNAS · BULAN KELUARGA 2025</p>
+<h1>Ruang juri</h1>
+<p>Masuk dengan email yang terdaftar untuk melihat dan menilai karya peserta.</p>
+</header>
+"""
+
 
 def validate_email(email: str) -> bool:
-    """Validate email format"""
-    pattern = r'^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$'
-    return re.match(pattern, email) is not None
+    return re.fullmatch(r"[A-Za-z0-9._%+\-]+@[A-Za-z0-9.\-]+\.[A-Za-z]{2,}", email) is not None
+
+
+def same_tab_oauth_url(value):
+    """Allow only a normal HTTPS provider URL or the documented local dev origin."""
+    if not isinstance(value, str) or not value or len(value) > 8192:
+        return None
+    if any(char.isspace() or char == "\\" or ord(char) < 32 for char in value):
+        return None
+    try:
+        url = urlsplit(value)
+        if not url.hostname or url.username is not None or url.password is not None:
+            return None
+        if url.scheme == "https" or (url.scheme == "http" and url.hostname in {"localhost", "127.0.0.1", "::1"}):
+            return value
+    except ValueError:
+        pass
+    return None
+
 
 def render_login_page():
-    """Render simple login page"""
-    
-    # Minimal CSS - just hide header
-    st.markdown("""
-    <style>
-    .stApp > header {display: none;}
-    .stDeployButton {display: none;}
-    
-    .login-container {
-        max-width: 400px;
-        margin: 2rem auto;
-        padding: 2rem;
-        background: white;
-        border-radius: 8px;
-        box-shadow: 0 2px 10px rgba(0,0,0,0.1);
-    }
-    
-    .login-title {
-        text-align: center;
-        color: #1e293b;
-        margin-bottom: 1rem;
-    }
-    
-    .login-subtitle {
-        text-align: center;
-        color: #64748b;
-        margin-bottom: 2rem;
-        font-size: 0.9rem;
-    }
-    </style>
-    """, unsafe_allow_html=True)
-    
-    # Container
-    st.markdown('<div class="login-container">', unsafe_allow_html=True)
-    
-    # Header
-    st.markdown('<h1 class="login-title">GKI Perumnas</h1>', unsafe_allow_html=True)
-    st.markdown('<p class="login-subtitle">Lomba Cipta Lagu Bulkel 2025</p>', unsafe_allow_html=True)
-    
-    # Initialize session state
-    if "active_tab" not in st.session_state:
-        st.session_state.active_tab = "google"
-    
-    # Simple tabs
-    col1, col2 = st.columns(2)
-    
-    with col1:
-        if st.button("Google Login", width=True):
-            st.session_state.active_tab = "google"
-            st.rerun()
-    
-    with col2:
-        if st.button("Email Login", width=True):
-            st.session_state.active_tab = "email"
-            st.rerun()
-    
-    st.markdown("---")
-    
-    # Tab content
-    if st.session_state.active_tab == "google":
-        st.markdown("### Google Login")
-        
-        # Debug info
-        st.write("🔍 Debug Info:")
-        st.write(f"- Session state keys: {list(st.session_state.keys())}")
-        st.write(f"- Has google_oauth_url: {'google_oauth_url' in st.session_state}")
-        if 'google_oauth_url' in st.session_state:
-            st.write(f"- OAuth URL: {st.session_state['google_oauth_url'][:50]}...")
-
-        # Simple Google login button
-        if st.button("Login with Google", width=True, type="primary"):
-            st.write("🔥 BUTTON CLICKED!")
-            with st.spinner("Preparing Google login..."):
-                try:
-                    st.write("🔄 Calling auth_service.login_with_google()...")
-                    success = auth_service.login_with_google()
-                    st.write(f"✅ Auth service returned: {success}")
-
-                    if success and 'google_oauth_url' in st.session_state:
-                        oauth_url = st.session_state['google_oauth_url']
-                        st.success(f"Redirecting to Google... URL: {oauth_url[:50]}...")
-                        st.markdown(f"""
-                        <script>
-                        console.log('Redirecting to: {oauth_url}');
-                        window.open('{oauth_url}', '_self');
-                        </script>
-                        """, unsafe_allow_html=True)
+    st.markdown(_LOGIN_HEADER, unsafe_allow_html=True)
+    google_tab, email_tab = st.tabs(["Google", "Email"])
+    with google_tab:
+        st.subheader("Masuk dengan Google")
+        st.caption("Gunakan email Google yang didaftarkan oleh panitia.")
+        oauth_url = same_tab_oauth_url(st.session_state.get("google_oauth_url"))
+        if st.button("Siapkan akses Google" if not oauth_url else "Buat tautan baru", key="judge_google_start"):
+            st.session_state.pop("google_oauth_url", None)
+            with st.spinner("Menyiapkan akses Google…"):
+                success = auth_service.login_with_google()
+            oauth_url = same_tab_oauth_url(st.session_state.get("google_oauth_url")) if success else None
+            if not oauth_url:
+                st.error("Tautan Google belum bisa dibuka. Coba lagi.")
+        if oauth_url:
+            link = escape(oauth_url, quote=True)
+            st.markdown(
+                f'<a class="theme-google-action" href="{link}" target="_self">Lanjut ke Google</a>',
+                unsafe_allow_html=True,
+            )
+    with email_tab:
+        st.subheader("Masuk lewat email")
+        with st.form("judge_magic_link"):
+            email = st.text_input("Email juri", placeholder="nama@contoh.id", key="judge_magic_email").strip()
+            if st.form_submit_button("Kirim tautan masuk", type="primary"):
+                if validate_email(email):
+                    auth_service.send_magic_link(email)
+                else:
+                    st.error("Masukkan alamat email yang valid.")
+        with st.expander("Sudah punya kata sandi?"):
+            with st.form("judge_password_login"):
+                user_email = st.text_input("Email terdaftar", key="judge_password_email").strip()
+                password = st.text_input("Kata sandi", type="password", key="judge_password")
+                if st.form_submit_button("Masuk dengan kata sandi"):
+                    if validate_email(user_email) and password:
+                        auth_service.login_with_email(user_email, password)
                     else:
-                        st.error(f"Failed to initiate Google login. Success: {success}, Has URL: {'google_oauth_url' in st.session_state}")
-                except Exception as e:
-                    st.error(f"Error: {str(e)}")
-                    import traceback
-                    st.code(traceback.format_exc())
-    
-    elif st.session_state.active_tab == "email":
-        st.markdown("### Email Login")
-        
-        # Email input
-        email = st.text_input("Email", placeholder="nama@email.com")
-        
-        # Password input
-        password = st.text_input("Password", type="password", placeholder="Password")
-        
-        # Login button
-        if st.button("Login with Email", width=True, type="primary"):
-            if email and password:
-                if validate_email(email):
-                    with st.spinner("Logging in..."):
-                        auth_service.login_with_email(email, password)
-                else:
-                    st.error("Please enter a valid email address")
-            else:
-                st.error("Please fill in all fields")
-        
-        # Forgot password
-        if st.button("Forgot Password?", width=True):
-            if email:
-                if validate_email(email):
-                    with st.spinner("Sending reset email..."):
-                        try:
-                            auth_service.reset_password(email)
-                            st.success("Password reset email sent! Check your inbox.")
-                        except Exception as e:
-                            st.error(f"Error sending reset email: {str(e)}")
-                else:
-                    st.error("Please enter a valid email address")
-            else:
-                st.error("Please enter your email address first")
-    
-    # Close container
-    st.markdown('</div>', unsafe_allow_html=True)
+                        st.error("Isi email yang valid dan kata sandi.")
+    st.caption("Jika email terdaftarmu belum dapat masuk, hubungi panitia lomba.")
